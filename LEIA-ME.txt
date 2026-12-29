@@ -1,0 +1,20 @@
+PAI TOMAS PIPE - MediaPipe
+==========================
+
+COMO SUBIR NO GITHUB PAGES
+1. Crie um repositorio novo (ou use um que ja tenha Pages ligado).
+2. Suba o index.html deste zip na raiz do repositorio.
+3. Settings > Pages > Branch: main / (root) > Save.
+4. Espere 1-2 minutos e abra o link que o GitHub mostrar, no celular.
+
+COMO USAR
+1. Aperte Ligar camera e permita a camera.
+   Na primeira vez ele baixa o MediaPipe (uns segundos, precisa de internet).
+2. Enquadre cabeca e tronco, bracos inteiros aparecendo.
+   Ele copia cabeca, boca e corpo ao vivo, igual espelho.
+3. Gravar movimento > faca o movimento > Parar.
+4. Ele repete sozinho. Ficou bom? Aprovar e guardar.
+   Fica salvo no aparelho, na biblioteca, aba Meus.
+
+OBS: abrindo o arquivo direto da pasta de downloads a camera NAO abre.
+Tem que ser pelo link https do Pages.

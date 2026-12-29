@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Assistente de Animação Movimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#070d18; --panel:#0e1728; --panel2:#12203a; --line:#22345a;
+    --ink:#f2f6ff; --muted:#a9bad2; --green:#3ecf6e; --green-d:#1f9d55;
+    --amber:#ffb340; --cyan:#38d6e8; --pink:#ff7aa8; --red:#ff6b6b;
+    --radius:18px;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Nunito",system-ui,sans-serif; font-size:16px; line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:1060px;margin:0 auto;padding:18px 16px 48px}
+  h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;line-height:1.15;margin:0}
+  h1{font-size:clamp(26px,5.4vw,40px);font-weight:800}
+  h2{font-size:clamp(21px,4vw,28px);font-weight:800;margin-bottom:6px}
+  h3{font-size:18px;font-weight:700}
+  p{margin:0}
+  .lead{color:var(--muted);max-width:62ch;margin-top:8px}
+  .lead strong{color:var(--ink)}
+  section{margin-top:34px}
+  .sub{color:var(--muted);margin-bottom:14px;max-width:64ch}
+
+  /* Ciclo */
+  .cycle{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:20px}
+  .step{
+    appearance:none;border:2px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:14px;padding:10px 6px;cursor:pointer;font:inherit;font-weight:800;
+    font-size:14px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .step .n{
+    width:24px;height:24px;border-radius:50%;background:var(--panel2);color:var(--muted);
+    display:grid;place-items:center;font-size:13px;border:1px solid var(--line);
+  }
+  .step[aria-pressed="true"]{border-color:var(--green);color:var(--ink);background:#0f2417}
+  .step[aria-pressed="true"] .n{background:var(--green);color:#06280f;border-color:var(--green)}
+  .step.done{color:var(--ink)}
+  .step.done .n{background:var(--green-d);color:#fff;border-color:var(--green-d)}
+  .step-desc{
+    margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:12px 16px;color:var(--muted);
+  }
+  .step-desc strong{color:var(--amber)}
+
+  /* Palco */
+  .stage-card{
+    margin-top:16px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;
+  }
+  .stage-top{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    padding:12px 16px;border-bottom:1px solid var(--line);
+  }
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;
+    font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--green);color:#06280f}
+  .stage-badge{
+    font-weight:800;font-size:13px;color:var(--cyan);border:1px solid var(--line);
+    background:var(--panel2);padding:7px 12px;border-radius:999px;
+  }
+  .stage-wrap{
+    background:
+      radial-gradient(circle,#1b2c4d 1.2px,transparent 1.3px) 0 0/26px 26px,
+      #0a1322;
+  }
+  svg.stage{display:block;width:100%;height:auto}
+  .controls{padding:14px 16px 16px;border-top:1px solid var(--line);display:grid;gap:12px}
+  .ctl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{
+    appearance:none;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+    font:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:10px 18px;
+    cursor:pointer;min-height:46px;display:inline-flex;align-items:center;gap:8px;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#06280f;font-size:16px;padding:10px 24px}
+  .btn[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+  .btn.small{min-height:40px;padding:7px 14px;font-size:14px}
+  .now{flex:1 1 200px;min-width:180px}
+  .now .name{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:20px}
+  .now .meta{color:var(--muted);font-size:13.5px;font-weight:700}
+  .timeline{position:relative;padding-top:2px}
+  .timeline input[type=range]{width:100%;accent-color:var(--green);height:36px;margin:0;cursor:pointer}
+  .ticks{position:absolute;left:0;right:0;top:0;height:8px;pointer-events:none}
+  .ticks i{position:absolute;width:3px;height:8px;background:var(--amber);border-radius:2px;transform:translateX(-50%)}
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 22px}
+  label.slider{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;font-weight:800;font-size:14px;color:var(--muted);min-height:40px}
+  label.slider output{color:var(--ink);font-variant-numeric:tabular-nums}
+  label.slider input{grid-column:1/-1;width:100%;accent-color:var(--amber);height:32px;margin:0;cursor:pointer}
+
+  /* Análise + avaliação */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h3{margin-bottom:8px}
+  .card p{color:var(--muted)}
+  .card p strong{color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .chip{
+    font-size:13px;font-weight:800;padding:5px 11px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+  }
+  .chip.part{color:var(--cyan);border-color:#1d4b57}
+  .chip.pattern{color:var(--amber);border-color:#5a4318}
+  .verdicts{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+  .verdicts .btn[aria-pressed="true"]{background:#0f2417}
+  .verdicts .btn.v-ok[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+  .verdicts .btn.v-mid[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+  .verdicts .btn.v-no[aria-pressed="true"]{border-color:var(--red);color:var(--red)}
+  .progress{height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:12px}
+  .progress i{display:block;height:100%;width:0;background:var(--green);border-radius:999px;transition:width .4s}
+  .progress-label{font-weight:800;font-size:14px;color:var(--muted);margin-top:7px}
+  .flash{outline:2px solid var(--amber);outline-offset:2px}
+
+  /* Biblioteca */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .filters .btn[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#06280f}
+  .library{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .move{
+    text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);
+    padding:15px;color:var(--ink);font:inherit;cursor:pointer;display:grid;gap:7px;align-content:start;
+    transition:border-color .15s,background .15s;min-height:44px;
+  }
+  .move:hover{border-color:#33507f}
+  .move.active{border-color:var(--green);background:#0e2016}
+  .move .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .move .title{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:18px;line-height:1.15}
+  .src{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .src.pessoa{background:#123a5c;color:#8fd0ff}
+  .src.anime{background:#4a1e3e;color:#ffb1d4}
+  .src.animal{background:#3d3410;color:#ffd97a}
+  .src.meu{background:#0f3d22;color:#8df0ae}
+  .move .desc{color:var(--muted);font-size:14px}
+  .move .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  .move .play{font-weight:800;color:var(--green);font-size:14px}
+  .move .verdict{font-size:12.5px;font-weight:800;color:var(--muted)}
+  .move .verdict.ok{color:var(--green)} .move .verdict.mid{color:var(--amber)} .move .verdict.no{color:var(--red)}
+
+  /* Criar movimento */
+  .pose-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 26px;margin:10px 0 6px}
+  .seq{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;min-height:40px;align-items:center}
+  .seq .empty{color:var(--muted);font-weight:700;font-size:14px}
+  .pose-chip{
+    display:inline-flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:999px;padding:6px 6px 6px 13px;font-weight:800;font-size:14px;
+  }
+  .pose-chip button{
+    appearance:none;border:0;background:#26365a;color:var(--ink);width:30px;height:30px;border-radius:50%;
+    cursor:pointer;font:inherit;font-weight:800;line-height:1;
+  }
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  input[type=text]{
+    background:var(--panel2);border:2px solid var(--line);border-radius:999px;color:var(--ink);
+    font:inherit;font-weight:700;padding:10px 16px;min-height:46px;flex:1 1 200px;min-width:0;
+  }
+  input[type=text]:focus{outline:2px solid var(--green);outline-offset:1px}
+  .note{color:var(--muted);font-size:13.5px;font-weight:700}
+  .msg{font-weight:800;color:var(--amber);min-height:22px;margin-top:8px}
+
+  /* Lip sync */
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .strip{
+    display:flex;flex-wrap:wrap;gap:3px;margin-top:14px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:14px;padding:12px;min-height:56px;align-items:center;
+  }
+  .strip span{
+    font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;padding:2px 7px;border-radius:8px;color:var(--muted);
+  }
+  .strip span.on{background:var(--amber);color:#3a2703}
+  .strip .shape{margin-left:auto;font-size:14px;font-family:"Nunito",sans-serif;color:var(--cyan);font-weight:800}
+  label.check{display:inline-flex;align-items:center;gap:9px;font-weight:800;color:var(--muted);cursor:pointer;min-height:44px;padding:4px 2px}
+  label.check input{width:22px;height:22px;accent-color:var(--green);cursor:pointer;margin:0}
+
+  /* Base futura */
+  .models{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .models a{color:var(--cyan);font-weight:800;text-decoration:none}
+  .models a:hover{text-decoration:underline}
+  .honest{
+    margin-top:14px;border:1px solid #5a4318;background:#221a08;border-radius:14px;
+    padding:13px 16px;color:#f3d9a4;font-weight:700;
+  }
+
+  @media (max-width:720px){
+    .grid2,.models{grid-template-columns:1fr}
+    .cycle{gap:6px}
+    .step{font-size:12px;padding:8px 2px;min-height:54px}
+    .stage-top{justify-content:center}
+    main{padding:14px 12px 44px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .progress i{transition:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ela observa, aprende e o Pai Tomás repete</h1>
+  <p class="lead">Simulador simples para você aprovar o jeito: a referência faz o movimento de um lado,
+  a assistente <strong>marca os pontos do corpo</strong>, guarda o padrão e o <strong>Pai Tomás</strong> —
+  carneiro de camisa verde e avental, boca no focinho — repete do outro. Pessoa, anime ou animal:
+  o movimento guardado serve em outro corpo.</p>
+
+  <!-- Ciclo de aprendizagem -->
+  <div class="cycle" role="group" aria-label="Ciclo de aprendizagem">
+    <button class="step" data-step="observar" aria-pressed="true"><span class="n">1</span>Observar</button>
+    <button class="step" data-step="analisar" aria-pressed="false"><span class="n">2</span>Analisar</button>
+    <button class="step" data-step="aprender" aria-pressed="false"><span class="n">3</span>Aprender</button>
+    <button class="step" data-step="criar" aria-pressed="false"><span class="n">4</span>Criar</button>
+    <button class="step" data-step="avaliar" aria-pressed="false"><span class="n">5</span>Avaliar</button>
+  </div>
+  <p class="step-desc" id="stepDesc"></p>
+
+  <!-- Palco -->
+  <div class="stage-card" id="palco">
+    <div class="stage-top">
+      <div class="seg" role="group" aria-label="Tipo de referência">
+        <button data-mode="pessoa" aria-pressed="true">Pessoa</button>
+        <button data-mode="anime" aria-pressed="false">Anime</button>
+        <button data-mode="animal" aria-pressed="false">Animal</button>
+      </div>
+      <span class="stage-badge" id="stageBadge">Olhando a referência</span>
+    </div>
+
+    <div class="stage-wrap">
+      <svg class="stage" viewBox="0 0 680 392" role="img" aria-label="Referência em esqueleto de pontos à esquerda e boneco Pai Tomás repetindo o movimento à direita">
+        <!-- chão -->
+        <line x1="24" y1="342" x2="656" y2="342" stroke="#22345a" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="160" cy="346" rx="86" ry="9" fill="#0e1a30"/>
+        <ellipse cx="470" cy="346" rx="96" ry="10" fill="#0e1a30"/>
+        <text x="160" y="378" text-anchor="middle" fill="#a9bad2" font-size="15" font-weight="800" font-family="Nunito,sans-serif">REFERÊNCIA</text>
+        <text x="470" y="378" text-anchor="middle" fill="#3ecf6e" font-size="15" font-weight="800" font-family="Nunito,sans-serif">PAI TOMÁS REPETE</text>
+        <g id="copyArrow" opacity="0.9">
+          <path d="M268 196 H352" stroke="#ffb340" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+          <path d="M348 184 L366 196 L348 208 Z" fill="#ffb340"/>
+          <text x="312" y="176" text-anchor="middle" fill="#ffb340" font-size="13" font-weight="800" font-family="Nunito,sans-serif">copia</text>
+        </g>
+        <!-- linhas de ação (anime) -->
+        <g id="actionLines" stroke="#ff7aa8" stroke-width="4" stroke-linecap="round" opacity="0" >
+          <line x1="372" y1="92" x2="410" y2="108"/><line x1="362" y1="150" x2="404" y2="152"/>
+          <line x1="568" y1="92" x2="530" y2="108"/><line x1="578" y1="150" x2="536" y2="152"/>
+          <line x1="376" y1="226" x2="412" y2="216"/><line x1="564" y1="226" x2="528" y2="216"/>
+        </g>
+
+        <!-- ===== Referência (esqueleto) ===== -->
+        <g id="ref" stroke="#ffb340" stroke-width="7" stroke-linecap="round" fill="none">
+          <line id="rLegL"/><line id="rLegR"/>
+          <line id="rSpine"/><line id="rShoulders"/><line id="rHips"/>
+          <line id="rArmL1"/><line id="rArmL2"/>
+          <line id="rArmR1"/><line id="rArmR2"/>
+          <path id="rTail" stroke-width="6" opacity="0"/>
+        </g>
+        <g id="refHead">
+          <path id="rEarL" fill="#ffb340" opacity="0"/>
+          <path id="rEarR" fill="#ffb340" opacity="0"/>
+          <circle id="rHeadC" r="27" fill="#16263f" stroke="#ffb340" stroke-width="5"/>
+          <path id="rSnout" fill="#16263f" stroke="#ffb340" stroke-width="4" opacity="0"/>
+          <circle id="rEyeL" r="3.4" fill="#f2f6ff" stroke="none"/>
+          <circle id="rEyeR" r="3.4" fill="#f2f6ff" stroke="none"/>
+          <ellipse id="rMouth" rx="7" ry="3" fill="#ff7aa8" stroke="none"/>
+        </g>
+        <g id="refDots" fill="#38d6e8"></g>
+        <g id="refLabels" fill="#38d6e8" font-size="12.5" font-weight="800" font-family="Nunito,sans-serif"></g>
+
+        <!-- ===== Pai Tomás ===== -->
+        <g id="puppet">
+          <!-- pernas -->
+          <g id="legL">
+            <rect x="430" y="246" width="30" height="76" rx="13" fill="#2c4a7c"/>
+            <ellipse cx="442" cy="330" rx="21" ry="10" fill="#3a2a1c"/>
+          </g>
+          <g id="legR">
+            <rect x="480" y="246" width="30" height="76" rx="13" fill="#33568f"/>
+            <ellipse cx="498" cy="330" rx="21" ry="10" fill="#3a2a1c"/>
+          </g>
+          <g id="upper">
+            <!-- rabinho de lã -->
+            <g id="tail">
+              <circle cx="414" cy="252" r="15" fill="#f4ead2"/>
+              <circle cx="404" cy="242" r="11" fill="#efe0c2"/>
+            </g>
+            <!-- braço esquerdo -->
+            <g id="armL">
+              <rect x="404" y="176" width="27" height="58" rx="13" fill="#1f9d55"/>
+              <g id="foreL">
+                <rect x="407" y="224" width="21" height="52" rx="10" fill="#c9a37e"/>
+                <circle cx="417" cy="284" r="13" fill="#8a6a4a"/>
+              </g>
+            </g>
+            <!-- braço direito -->
+            <g id="armR">
+              <rect x="509" y="176" width="27" height="58" rx="13" fill="#1f9d55"/>
+              <g id="foreR">
+                <rect x="512" y="224" width="21" height="52" rx="10" fill="#c9a37e"/>
+                <circle cx="523" cy="284" r="13" fill="#8a6a4a"/>
+              </g>
+            </g>
+            <!-- tronco: camisa verde + avental -->
+            <path d="M424 172 Q470 156 516 172 L524 258 Q470 272 416 258 Z" fill="#27b463"/>
+            <path d="M444 196 L496 196 L504 262 Q470 270 436 262 Z" fill="#e8dcc0"/>
+            <rect x="452" y="228" width="36" height="24" rx="5" fill="#d9c9a3"/>
+            <path d="M448 196 L470 180 L492 196" fill="none" stroke="#c9b586" stroke-width="5" stroke-linecap="round"/>
+            <!-- cabeça -->
+            <g id="head">
+              <!-- chifres -->
+              <path d="M424 96 Q396 92 398 118 Q400 140 422 138" fill="none" stroke="#b98d5a" stroke-width="11" stroke-linecap="round"/>
+              <path d="M516 96 Q544 92 542 118 Q540 140 518 138" fill="none" stroke="#b98d5a" stroke-width="11" stroke-linecap="round"/>
+              <!-- orelhas caídas -->
+              <g id="earL"><ellipse cx="420" cy="126" rx="13" ry="30" fill="#a97f57" transform="rotate(14 420 126)"/></g>
+              <g id="earR"><ellipse cx="520" cy="126" rx="13" ry="30" fill="#a97f57" transform="rotate(-14 520 126)"/></g>
+              <!-- rosto -->
+              <ellipse cx="470" cy="122" rx="47" ry="52" fill="#c9a37e"/>
+              <!-- lã no topo -->
+              <g fill="#f7efdb">
+                <circle cx="434" cy="82" r="19"/><circle cx="458" cy="70" r="22"/>
+                <circle cx="484" cy="70" r="22"/><circle cx="506" cy="82" r="19"/>
+                <circle cx="470" cy="80" r="21"/>
+              </g>
+              <!-- sobrancelhas -->
+              <path id="browL" d="M436 106 Q448 100 460 105" fill="none" stroke="#6b4c2e" stroke-width="5" stroke-linecap="round"/>
+              <path id="browR" d="M480 105 Q492 100 504 106" fill="none" stroke="#6b4c2e" stroke-width="5" stroke-linecap="round"/>
+              <!-- olhos -->
+              <g id="eyes">
+                <ellipse cx="448" cy="120" rx="10" ry="12" fill="#fff"/>
+                <ellipse cx="492" cy="120" rx="10" ry="12" fill="#fff"/>
+                <circle id="pupilL" cx="448" cy="121" r="5" fill="#241a10"/>
+                <circle id="pupilR" cx="492" cy="121" r="5" fill="#241a10"/>
+                <circle cx="450" cy="118" r="1.8" fill="#fff"/>
+                <circle cx="494" cy="118" r="1.8" fill="#fff"/>
+              </g>
+              <!-- focinho com a boca -->
+              <ellipse cx="470" cy="150" rx="31" ry="22" fill="#e6cba6"/>
+              <ellipse cx="459" cy="142" rx="4.5" ry="3.2" fill="#8a6a4a"/>
+              <ellipse cx="481" cy="142" rx="4.5" ry="3.2" fill="#8a6a4a"/>
+              <ellipse id="mouth" cx="470" cy="157" rx="11" ry="4" fill="#7c2d3e"/>
+              <path id="tongue" d="M462 160 Q470 172 478 160 Q470 165 462 160Z" fill="#ff8fab" opacity="0"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <div class="ctl-row">
+        <button class="btn primary" id="playBtn" aria-label="Repetir movimento">▶ Repetir</button>
+        <div class="now">
+          <div class="name" id="nowName">Aceno de oi</div>
+          <div class="meta" id="nowMeta"></div>
+        </div>
+        <button class="btn small" id="loopBtn" aria-pressed="true">↻ Repetir sem parar</button>
+        <button class="btn small" id="mirrorBtn" aria-pressed="false">⇋ Espelhar</button>
+      </div>
+      <div class="timeline">
+        <div class="ticks" id="ticks"></div>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Linha do tempo do movimento">
+      </div>
+      <div class="sliders">
+        <label class="slider">Velocidade <output id="speedOut">1,0×</output>
+          <input type="range" id="speed" aria-label="Velocidade" min="40" max="160" value="100"></label>
+        <label class="slider">Exagero (jeito anime) <output id="exOut">1,0×</output>
+          <input type="range" id="exaggerate" aria-label="Exagero" min="50" max="170" value="100"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Análise + Avaliação -->
+  <div class="grid2">
+    <div class="card" id="analysisCard">
+      <h3>O que ela entendeu do movimento</h3>
+      <p id="analysisText"></p>
+      <div class="chips" id="partChips"></div>
+      <div class="chips" id="patternChips"></div>
+    </div>
+    <div class="card" id="verdictCard">
+      <h3>Seu olho aprova? Ele aprendeu?</h3>
+      <p>Veja o Pai Tomás repetir e marque. É assim que ela sabe se guardou o movimento certo.</p>
+      <div class="verdicts">
+        <button class="btn v-ok" data-verdict="ok" aria-pressed="false">✓ Aprendeu</button>
+        <button class="btn v-mid" data-verdict="mid" aria-pressed="false">Quase lá</button>
+        <button class="btn v-no" data-verdict="no" aria-pressed="false">Refazer</button>
+      </div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <p class="progress-label" id="progressLabel"></p>
+    </div>
+  </div>
+
+
+  <!-- MediaPipe -->
+  <section id="pipe">
+    <h2>📷 Pipe: ele copia você</h2>
+    <p class="sub">Ligue a câmera, fique de frente pegando cabeça e tronco (braços inteiros, se der).
+    O Pai Tomás copia <strong>cabeça, boca e corpo</strong> ao vivo. Grave o movimento, veja ele repetir,
+    e só guarde se aprovar — guardado fica salvo neste aparelho, mesmo fechando.</p>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:start">
+        <video id="pipeCam" autoplay playsinline muted
+          style="width:100%;border-radius:14px;background:#000;transform:scaleX(-1);aspect-ratio:4/3;object-fit:cover"></video>
+        <div>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="btn primary" id="pipeOn">📷 Ligar câmera</button>
+            <button class="btn" id="pipeRec" disabled>● Gravar movimento</button>
+          </div>
+          <div class="row" style="flex-wrap:wrap;margin-top:10px">
+            <button class="btn" id="pipePlay" disabled>▶ Ele repetir o gravado</button>
+            <button class="btn" id="pipeOk" disabled>✔ Aprovar e guardar</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <input type="text" id="pipeName" placeholder="Nome (ex.: Oi do Aloisio)" maxlength="40" aria-label="Nome do movimento gravado">
+          </div>
+          <p class="msg" id="pipeMsg" role="status">Câmera desligada. Na primeira vez baixa o modelo (uns segundos).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Biblioteca -->
+  <section>
+    <h2>Biblioteca de movimentos guardados</h2>
+    <p class="sub">Cada um foi observado, analisado e guardado como padrão reutilizável.
+    Toque para o Pai Tomás repetir — e troque Pessoa/Anime/Animal lá em cima para ver o mesmo movimento em outro corpo.</p>
+    <div class="filters" role="group" aria-label="Filtrar movimentos">
+      <button class="btn small" data-filter="todos" aria-pressed="true">Todos</button>
+      <button class="btn small" data-filter="pessoa" aria-pressed="false">Pessoa</button>
+      <button class="btn small" data-filter="anime" aria-pressed="false">Anime</button>
+      <button class="btn small" data-filter="animal" aria-pressed="false">Animal</button>
+      <button class="btn small" data-filter="meu" aria-pressed="false">Meus</button>
+    </div>
+    <div class="library" id="library"></div>
+  </section>
+
+  <!-- Criar movimento -->
+  <section>
+    <h2>Monte um movimento e ensine ele</h2>
+    <p class="sub">Mexa nos controles para posar o Pai Tomás, capture cada pose na ordem e mande repetir.
+    Se ficar bom, guarde na biblioteca com um nome — fica guardado nesta sessão, para você aprovar o jeito.</p>
+    <div class="card">
+      <div class="pose-sliders">
+        <label class="slider">Cabeça inclinar <output data-out="pHead">0°</output>
+          <input type="range" id="pHead" aria-label="Cabeça inclinar" min="-32" max="32" value="0"></label>
+        <label class="slider">Braço esquerdo levantar <output data-out="pArmL">12°</output>
+          <input type="range" id="pArmL" aria-label="Braço esquerdo levantar" min="0" max="175" value="12"></label>
+        <label class="slider">Braço direito levantar <output data-out="pArmR">12°</output>
+          <input type="range" id="pArmR" aria-label="Braço direito levantar" min="0" max="175" value="12"></label>
+        <label class="slider">Boca abrir <output data-out="pMouth">15%</output>
+          <input type="range" id="pMouth" aria-label="Boca abrir" min="0" max="100" value="15"></label>
+        <label class="slider">Corpo inclinar <output data-out="pLean">0°</output>
+          <input type="range" id="pLean" aria-label="Corpo inclinar" min="-24" max="24" value="0"></label>
+        <label class="slider">Altura (pulo) <output data-out="pJump">0</output>
+          <input type="range" id="pJump" aria-label="Altura do pulo" min="0" max="70" value="0"></label>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="captureBtn">＋ Capturar esta pose</button>
+        <button class="btn" id="playSeqBtn">▶ Repetir minha sequência</button>
+        <button class="btn" id="clearSeqBtn">Limpar</button>
+      </div>
+      <div class="seq" id="seq"></div>
+      <div class="row">
+        <input type="text" id="seqName" placeholder="Nome do movimento (ex.: Oi do Tomás)" maxlength="40" aria-label="Nome do movimento">
+        <button class="btn" id="saveSeqBtn">Guardar na biblioteca</button>
+      </div>
+      <p class="msg" id="seqMsg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Lip sync -->
+  <section>
+    <h2>Lip sync: a boca no focinho acompanha a fala</h2>
+    <p class="sub">Escreva a frase e aperte Falar. Cada letra vira um formato de boca — A abre, O arredonda,
+    M/B/P fecham — do mesmo jeito que ela vai acompanhar a sua voz gravada.</p>
+    <div class="card">
+      <div class="presets">
+        <button class="btn small" data-phrase="Bom dia, família!">“Bom dia, família!”</button>
+        <button class="btn small" data-phrase="Deixa comigo!">“Deixa comigo!”</button>
+        <button class="btn small" data-phrase="Pronto! Consertei!">“Pronto! Consertei!”</button>
+      </div>
+      <div class="row">
+        <input type="text" id="phrase" value="Deixa comigo!" maxlength="80" aria-label="Frase para o lip sync">
+        <button class="btn primary" id="speakBtn">▶ Falar</button>
+        <label class="check"><input type="checkbox" id="voiceChk"> voz do aparelho junto</label>
+      </div>
+      <div class="strip" id="strip" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Base futura -->
+  <section>
+    <h2>De onde ela vai aprender de verdade</h2>
+    <p class="sub">No GitHub já tem modelo pronto para aproveitar, sem inventar do zero:</p>
+    <div class="models">
+      <div class="card">
+        <h3><a href="https://github.com/open-mmlab/mmpose" target="_blank" rel="noopener">MMPose ↗</a></h3>
+        <p>Reconhece pontos de <strong>corpo, mão, rosto e animal</strong> em vídeo. É a base para ela
+        observar anime, pessoa e bicho e transformar em padrão guardado.</p>
+      </div>
+      <div class="card">
+        <h3>MediaPipe (Google)</h3>
+        <p>Marca <strong>corpo, rosto e mãos</strong> pela câmera do celular, em tempo real e no próprio
+        aparelho. É a base para copiar o seu movimento e o lip sync da sua voz.</p>
+      </div>
+    </div>
+    <p class="honest">A câmera já entrou: na seção 📷 Pipe, o MediaPipe captura cabeça, boca e corpo, e o movimento aprovado fica guardado.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+var lerp = function(a,b,t){ return a + (b-a)*t; };
+var smooth = function(t){ return t*t*(3-2*t); };
+
+/* ---------- Poses e movimentos guardados ---------- */
+var BASE = {headTilt:0, headTurn:0, headNod:0, armL:12, armR:12, elbowL:12, elbowR:12,
+  lean:0, bounce:0, mouth:0.15, mouthW:1, brow:0, earL:0, earR:0, tail:0,
+  legL:6, legR:6, squash:1, tongue:0};
+function K(t, pose){ var p = {}; for (var k in BASE) p[k]=BASE[k];
+  for (var j in pose) p[j]=pose[j]; return {t:t, pose:p}; }
+
+var MOVEMENTS = [
+ {id:"aceno", name:"Aceno de oi", src:"pessoa", dur:2.2,
+  desc:"Braço sobe e a mão balança, cabeça inclina junto.",
+  intention:"Intenção: cumprimentar. O aceno manda, a cabeça acompanha para parecer simpático.",
+  rhythm:"Ritmo: sobe rápido, balança 3 vezes, desce devagar.",
+  parts:["braço direito","cotovelo","cabeça","boca"],
+  keys:[K(0,{}), K(.18,{armR:158,elbowR:24,headTilt:-7,mouth:.45}),
+        K(.34,{armR:150,elbowR:52,headTilt:-9,mouth:.5}),
+        K(.5,{armR:162,elbowR:18,headTilt:-6,mouth:.5}),
+        K(.66,{armR:150,elbowR:52,headTilt:-9,mouth:.5}),
+        K(.82,{armR:158,elbowR:24,headTilt:-7,mouth:.45}), K(1,{})]},
+ {id:"simnao", name:"Cabeça: sim e não", src:"pessoa", dur:2.6,
+  desc:"Acena que sim, depois balança que não, olhando para o lado.",
+  intention:"Intenção: responder sem falar. Sim é para baixo e para cima; não é virar para os lados.",
+  rhythm:"Ritmo: dois sins curtos, pausa, três nãos mais largos.",
+  parts:["cabeça","olhos","orelhas"],
+  keys:[K(0,{}), K(.12,{headNod:7,headTilt:3}), K(.24,{headNod:-2}), K(.36,{headNod:7,headTilt:3}),
+        K(.48,{}), K(.6,{headTurn:-16,headTilt:-10,earL:-14}), K(.74,{headTurn:16,headTilt:10,earR:14}),
+        K(.88,{headTurn:-12,headTilt:-8}), K(1,{})]},
+ {id:"reverencia", name:"Reverência de anime", src:"anime", dur:2.4,
+  desc:"Curva o corpo inteiro, braços para trás, segura e volta.",
+  intention:"Intenção: respeitar e agradecer, do jeito exagerado do anime.",
+  rhythm:"Ritmo: curva, segura a pose (pausa é o segredo), volta com orgulho.",
+  parts:["corpo","cabeça","braços","orelhas"],
+  keys:[K(0,{}), K(.22,{lean:20,headNod:12,armL:-16,armR:-16,elbowL:4,elbowR:4,earL:-16,earR:16,mouth:.3}),
+        K(.45,{lean:23,headNod:14,armL:-20,armR:-20,earL:-18,earR:18,mouth:.3}),
+        K(.62,{lean:23,headNod:14,armL:-20,armR:-20,earL:-18,earR:18,mouth:.3}),
+        K(.85,{lean:-4,headNod:-3,armL:26,armR:26,mouth:.55,brow:-6}), K(1,{})]},
+ {id:"pulo", name:"Pulo de alegria", src:"anime", dur:1.9,
+  desc:"Agacha, voa com os braços para cima e aterrissa amassando.",
+  intention:"Intenção: comemorar. Agachar antes é o que dá força ao pulo.",
+  rhythm:"Ritmo: agacha devagar, sobe rápido, flutua um instante, cai e amassa.",
+  parts:["corpo inteiro","braços","pernas","boca","rabo"],
+  keys:[K(0,{}), K(.2,{bounce:16,squash:.86,armL:-8,armR:-8,legL:16,legR:16,headNod:5}),
+        K(.42,{bounce:-64,squash:1.06,armL:168,armR:168,elbowL:8,elbowR:8,legL:22,legR:22,mouth:.85,mouthW:.8,tail:-20,earL:-22,earR:22}),
+        K(.58,{bounce:-70,squash:1.04,armL:172,armR:172,legL:26,legR:26,mouth:.9,mouthW:.8,tail:14,earL:-18,earR:18}),
+        K(.8,{bounce:14,squash:.84,armL:40,armR:40,legL:18,legR:18,mouth:.5}),
+        K(.92,{bounce:-4,squash:1.03,armL:20,armR:20}), K(1,{})]},
+ {id:"farejar", name:"Farejando (animal)", src:"animal", dur:2.8,
+  desc:"Focinho vai e volta procurando cheiro, orelhas atentas.",
+  intention:"Intenção: investigar. O focinho comanda e o corpo inteiro segue o cheiro.",
+  rhythm:"Ritmo: três farejadas curtas, uma longa, cabeça levanta achou.",
+  parts:["focinho","cabeça","orelhas","rabo"],
+  keys:[K(0,{}), K(.14,{headNod:10,headTurn:-12,lean:8,earL:-20,earR:6,tail:-12,mouth:.05}),
+        K(.28,{headNod:13,headTurn:10,lean:9,earL:-6,earR:20,tail:12,mouth:.05}),
+        K(.42,{headNod:10,headTurn:-14,lean:8,earL:-20,earR:6,tail:-12,mouth:.05}),
+        K(.58,{headNod:15,headTurn:4,lean:11,earL:-24,earR:24,tail:16,mouth:.1}),
+        K(.76,{headNod:-6,headTurn:0,lean:-3,brow:-8,mouth:.6,tail:24,earL:-26,earR:26}), K(1,{})]},
+ {id:"rabo", name:"Rabo abanando (animal)", src:"animal", dur:2.2,
+  desc:"Rabo abana, corpo balança junto, língua de fora de alegria.",
+  intention:"Intenção: alegria pura. Quando o rabo manda, o corpo inteiro obedece.",
+  rhythm:"Ritmo: abano rápido e contínuo, balanço do corpo na metade da velocidade.",
+  parts:["rabo","corpo","orelhas","boca"],
+  keys:[K(0,{mouth:.4}), K(.12,{tail:-30,lean:-5,headTilt:-6,earL:-18,earR:10,mouth:.75,tongue:1,bounce:3}),
+        K(.25,{tail:30,lean:5,headTilt:6,earL:-10,earR:18,mouth:.8,tongue:1,bounce:-3}),
+        K(.37,{tail:-30,lean:-5,headTilt:-6,earL:-18,earR:10,mouth:.75,tongue:1,bounce:3}),
+        K(.5,{tail:30,lean:5,headTilt:6,earL:-10,earR:18,mouth:.8,tongue:1,bounce:-3}),
+        K(.62,{tail:-30,lean:-5,headTilt:-6,earL:-18,earR:10,mouth:.75,tongue:1,bounce:3}),
+        K(.75,{tail:30,lean:5,headTilt:6,earL:-10,earR:18,mouth:.8,tongue:1,bounce:-3}),
+        K(.87,{tail:-18,lean:-3,headTilt:-4,mouth:.6,tongue:1}), K(1,{mouth:.4})]},
+ {id:"apontar", name:"Apontar: “olha lá!”", src:"pessoa", dur:2.3,
+  desc:"Braço estica apontando, cabeça vira para onde aponta.",
+  intention:"Intenção: mostrar algo. Olho, cabeça e dedo apontam para o mesmo lugar.",
+  rhythm:"Ritmo: estica de uma vez, segura, dá duas batidinhas no ar.",
+  parts:["braço direito","cabeça","olhos","sobrancelha"],
+  keys:[K(0,{}), K(.2,{armR:92,elbowR:2,headTurn:18,headTilt:5,brow:-7,mouth:.7,mouthW:.7,lean:5}),
+        K(.42,{armR:96,elbowR:0,headTurn:18,brow:-7,mouth:.75,mouthW:.7,lean:6}),
+        K(.56,{armR:88,elbowR:10,headTurn:18,mouth:.6,lean:5}),
+        K(.7,{armR:96,elbowR:0,headTurn:18,brow:-7,mouth:.75,mouthW:.7,lean:6}),
+        K(.88,{armR:60,headTurn:8,mouth:.4}), K(1,{})]},
+ {id:"palmas", name:"Palmas no ritmo", src:"pessoa", dur:2.4,
+  desc:"Bate palma na frente do peito, pulando de leve no compasso.",
+  intention:"Intenção: acompanhar música e animar quem assiste.",
+  rhythm:"Ritmo: quatro palmas iguais, corpo marca o tempo junto.",
+  parts:["braços","cotovelos","corpo","cabeça"],
+  keys:[K(0,{armL:38,armR:38,elbowL:38,elbowR:38,mouth:.4}),
+        K(.13,{armL:58,armR:58,elbowL:66,elbowR:66,bounce:4,headNod:4,mouth:.55}),
+        K(.25,{armL:34,armR:34,elbowL:30,elbowR:30,bounce:-4,headTilt:-5,mouth:.45}),
+        K(.38,{armL:58,armR:58,elbowL:66,elbowR:66,bounce:4,headNod:4,mouth:.55}),
+        K(.5,{armL:34,armR:34,elbowL:30,elbowR:30,bounce:-4,headTilt:5,mouth:.45}),
+        K(.63,{armL:58,armR:58,elbowL:66,elbowR:66,bounce:4,headNod:4,mouth:.55}),
+        K(.75,{armL:34,armR:34,elbowL:30,elbowR:30,bounce:-4,headTilt:-5,mouth:.45}),
+        K(.88,{armL:58,armR:58,elbowL:66,elbowR:66,bounce:4,headNod:4,mouth:.6}),
+        K(1,{armL:38,armR:38,elbowL:38,elbowR:38,mouth:.4})]}
+];
+var SRC_LABEL = {pessoa:"Pessoa", anime:"Anime", animal:"Animal", meu:"Meu"};
+
+/* ---------- Estado ---------- */
+var state = {
+  move: MOVEMENTS[0], t: 0, playing: false, loop: true, mirror: false,
+  speed: 1, ex: 1, mode: "pessoa", step: "observar",
+  verdicts: {}, manualPose: null, lip: null, filter: "todos"
+};
+
+function poseAt(move, t){
+  var keys = move.keys;
+  if (t <= keys[0].t) return keys[0].pose;
+  for (var i=1;i<keys.length;i++){
+    if (t <= keys[i].t){
+      var a=keys[i-1], b=keys[i];
+      var u = smooth(clamp((t-a.t)/Math.max(0.0001,(b.t-a.t)),0,1));
+      var p={}; for (var k in BASE) p[k]=lerp(a.pose[k], b.pose[k], u);
+      return p;
+    }
+  }
+  return keys[keys.length-1].pose;
+}
+function shapePose(raw){
+  var p={}, ex=state.ex;
+  for (var k in BASE) p[k]=raw[k];
+  p.headTilt*=ex; p.headTurn*=ex; p.headNod*=ex; p.lean*=ex; p.bounce*=ex;
+  p.earL*=ex; p.earR*=ex; p.tail*=ex; p.brow*=ex;
+  p.armL = 12 + (raw.armL-12)*ex; p.armR = 12 + (raw.armR-12)*ex;
+  p.elbowL = 12 + (raw.elbowL-12)*ex; p.elbowR = 12 + (raw.elbowR-12)*ex;
+  p.legL = 6 + (raw.legL-6)*ex; p.legR = 6 + (raw.legR-6)*ex;
+  p.squash = 1 + (raw.squash-1)*ex;
+  p.mouth = clamp(raw.mouth,0,1);
+  if (state.mirror){
+    var tmp;
+    tmp=p.armL; p.armL=p.armR; p.armR=tmp;
+    tmp=p.elbowL; p.elbowL=p.elbowR; p.elbowR=tmp;
+    tmp=p.earL; p.earL=-p.earR; p.earR=-tmp;
+    tmp=p.legL; p.legL=p.legR; p.legR=tmp;
+    p.headTilt*=-1; p.headTurn*=-1; p.lean*=-1; p.tail*=-1;
+  }
+  return p;
+}
+
+/* ---------- Desenho do boneco e da referência ---------- */
+var PX=470, RX=160;
+function rot(deg){ return deg*Math.PI/180; }
+function setLine(el,x1,y1,x2,y2){ el.setAttribute("x1",x1); el.setAttribute("y1",y1);
+  el.setAttribute("x2",x2); el.setAttribute("y2",y2); }
+
+var blinkUntil=0, nextBlink=performance.now()+2600;
+function render(rawPose){
+  var p = shapePose(rawPose);
+  var now = performance.now();
+  if (now > nextBlink){ blinkUntil = now+130; nextBlink = now + 2400 + Math.random()*2200; }
+  var eyeScale = now < blinkUntil ? 0.12 : 1;
+
+  /* Pai Tomás */
+  $("puppet").setAttribute("transform",
+    "translate(0 "+p.bounce+") translate("+PX+" 342) scale("+(2-p.squash)+" "+p.squash+") translate(-"+PX+" -342)");
+  $("upper").setAttribute("transform","rotate("+p.lean+" "+PX+" 252)");
+  $("legL").setAttribute("transform","rotate("+p.legL+" 445 252)");
+  $("legR").setAttribute("transform","rotate("+(-p.legR)+" 495 252)");
+  $("tail").setAttribute("transform","rotate("+p.tail+" 424 254)");
+  $("armL").setAttribute("transform","rotate("+p.armL+" 417 186)");
+  $("armR").setAttribute("transform","rotate("+(-p.armR)+" 523 186)");
+  $("foreL").setAttribute("transform","rotate("+p.elbowL+" 417 232)");
+  $("foreR").setAttribute("transform","rotate("+(-p.elbowR)+" 523 232)");
+  $("head").setAttribute("transform","translate(0 "+p.headNod+") rotate("+p.headTilt+" "+PX+" 168)");
+  $("earL").setAttribute("transform","rotate("+p.earL+" 428 104)");
+  $("earR").setAttribute("transform","rotate("+p.earR+" 512 104)");
+  $("eyes").setAttribute("transform","translate("+p.headTurn*0.55+" 0) translate("+PX+" 120) scale(1 "+eyeScale+") translate(-"+PX+" -120)");
+  $("browL").setAttribute("transform","translate(0 "+p.brow+") rotate("+(-p.brow*0.7)+" 448 104)");
+  $("browR").setAttribute("transform","translate(0 "+p.brow+") rotate("+(p.brow*0.7)+" 492 104)");
+  var mrx = (6 + 9*p.mouthW) * (state.mode==="anime" ? 1.12 : 1);
+  var mry = 2.2 + 11*p.mouth;
+  var mouth=$("mouth");
+  mouth.setAttribute("rx", mrx); mouth.setAttribute("ry", mry);
+  mouth.setAttribute("cx", PX + p.headTurn*0.35);
+  $("tongue").setAttribute("opacity", p.tongue>0.4 && p.mouth>0.45 ? 1 : 0);
+  $("actionLines").setAttribute("opacity", state.mode==="anime" ? 0.85 : 0);
+
+  /* Referência: esqueleto de pontos */
+  var hip={x:RX, y:252+p.bounce};
+  var leanR=rot(p.lean);
+  function upVec(len){ return {x: hip.x + Math.sin(leanR)*len, y: hip.y - Math.cos(leanR)*len}; }
+  var shoulderC=upVec(70), headC=upVec(122+p.headNod*-0.4);
+  headC.x += Math.sin(rot(p.headTilt))*16; headC.y += p.headNod*0.7;
+  var perp={x:Math.cos(leanR), y:Math.sin(leanR)};
+  var shL={x:shoulderC.x-perp.x*34, y:shoulderC.y-perp.y*34};
+  var shR={x:shoulderC.x+perp.x*34, y:shoulderC.y+perp.y*34};
+  function armPts(sh, up, elbow, side){
+    var el={x:sh.x + (side<0?-1:1)*Math.sin(rot(up)+ (side<0?-leanR:leanR))*46,
+        y:sh.y + Math.cos(rot(up))*46};
+    var hand={x:el.x + (side<0?-1:1)*Math.sin(rot(up+elbow))*44,
+              y:el.y + Math.cos(rot(up+elbow))*44};
+    return {el:el, hand:hand};
+  }
+  var aL=armPts(shL,p.armL,p.elbowL,-1), aR=armPts(shR,p.armR,p.elbowR,1);
+  var footL={x:hip.x-16-Math.sin(rot(p.legL))*84, y:hip.y+Math.cos(rot(p.legL))*84};
+  var footR={x:hip.x+16+Math.sin(rot(p.legR))*84, y:hip.y+Math.cos(rot(p.legR))*84};
+  setLine($("rSpine"),hip.x,hip.y,shoulderC.x,shoulderC.y);
+  setLine($("rShoulders"),shL.x,shL.y,shR.x,shR.y);
+  setLine($("rHips"),hip.x-14,hip.y,hip.x+14,hip.y);
+  setLine($("rArmL1"),shL.x,shL.y,aL.el.x,aL.el.y);
+  setLine($("rArmL2"),aL.el.x,aL.el.y,aL.hand.x,aL.hand.y);
+  setLine($("rArmR1"),shR.x,shR.y,aR.el.x,aR.el.y);
+  setLine($("rArmR2"),aR.el.x,aR.el.y,aR.hand.x,aR.hand.y);
+  setLine($("rLegL"),hip.x-10,hip.y,footL.x,footL.y);
+  setLine($("rLegR"),hip.x+10,hip.y,footR.x,footR.y);
+
+  var headR = state.mode==="anime" ? 34 : 27;
+  var hc=$("rHeadC"); hc.setAttribute("cx",headC.x); hc.setAttribute("cy",headC.y); hc.setAttribute("r",headR);
+  var look=p.headTurn*0.4;
+  $("rEyeL").setAttribute("cx",headC.x-9+look); $("rEyeL").setAttribute("cy",headC.y-3);
+  $("rEyeR").setAttribute("cx",headC.x+9+look); $("rEyeR").setAttribute("cy",headC.y-3);
+  var rm=$("rMouth");
+  rm.setAttribute("cx",headC.x+look); rm.setAttribute("cy",headC.y+11);
+  rm.setAttribute("rx",4+6*p.mouthW); rm.setAttribute("ry",1.6+7*p.mouth);
+
+  var animal = state.mode==="animal";
+  $("rSnout").setAttribute("opacity", animal?1:0);
+  if (animal) $("rSnout").setAttribute("d",
+    "M"+(headC.x-13)+" "+(headC.y+4)+" Q"+(headC.x+look)+" "+(headC.y+30)+" "+(headC.x+13)+" "+(headC.y+4)+" Z");
+  $("rEarL").setAttribute("opacity", animal?1:0);
+  $("rEarR").setAttribute("opacity", animal?1:0);
+  if (animal){
+    $("rEarL").setAttribute("d","M"+(headC.x-22)+" "+(headC.y-14)+" L"+(headC.x-34)+" "+(headC.y-44)+" L"+(headC.x-4)+" "+(headC.y-24)+" Z");
+    $("rEarR").setAttribute("d","M"+(headC.x+22)+" "+(headC.y-14)+" L"+(headC.x+34)+" "+(headC.y-44)+" L"+(headC.x+4)+" "+(headC.y-24)+" Z");
+    var tw=rot(p.tail);
+    $("rTail").setAttribute("opacity",1);
+    $("rTail").setAttribute("d","M"+(hip.x-12)+" "+hip.y+" Q"+(hip.x-44-Math.sin(tw)*22)+" "+(hip.y-16-Math.cos(tw)*8)+" "+(hip.x-52-Math.sin(tw)*34)+" "+(hip.y-40));
+  } else $("rTail").setAttribute("opacity",0);
+
+  /* Pontos e rótulos (Analisar) */
+  var showDots = state.step==="analisar" || state.step==="aprender";
+  var dots=$("refDots"), labels=$("refLabels");
+  dots.innerHTML=""; labels.innerHTML="";
+  if (showDots){
+    var pts=[
+      {x:headC.x,y:headC.y-headR,label:"cabeça",dx:-6,dy:-8,anchor:"end"},
+      {x:headC.x+look,y:headC.y+11,label:"boca",dx:16,dy:4,anchor:"start"},
+      {x:shR.x,y:shR.y,label:"ombro",dx:10,dy:-6,anchor:"start"},
+      {x:aR.el.x,y:aR.el.y,label:"cotovelo",dx:10,dy:4,anchor:"start"},
+      {x:aR.hand.x,y:aR.hand.y,label:"mão",dx:10,dy:4,anchor:"start"},
+      {x:hip.x,y:hip.y,label:"quadril",dx:-12,dy:4,anchor:"end"}
+    ];
+    var NS="http://www.w3.org/2000/svg";
+    pts.forEach(function(pt){
+      var c=document.createElementNS(NS,"circle");
+      c.setAttribute("cx",pt.x); c.setAttribute("cy",pt.y); c.setAttribute("r",5.5);
+      c.setAttribute("stroke","#070d18"); c.setAttribute("stroke-width","2");
+      dots.appendChild(c);
+      if (state.step==="analisar"){
+        var tx=document.createElementNS(NS,"text");
+        tx.setAttribute("x",pt.x+pt.dx); tx.setAttribute("y",pt.y+pt.dy);
+        tx.setAttribute("text-anchor",pt.anchor); tx.textContent=pt.label;
+        labels.appendChild(tx);
+      }
+    });
+  }
+  $("scrub").value = Math.round(state.t*1000);
+}
+
+/* ---------- Reprodução ---------- */
+var lastTs=performance.now();
+function frame(ts){
+  var dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+  if (state.lip){
+    var lip=state.lip, elapsed=ts-lip.start;
+    var idx=Math.floor(elapsed/lip.per);
+    var pose={}; var base=poseAt(state.move,state.t);
+    for (var k in BASE) pose[k]=base[k];
+    if (idx>=lip.shapes.length){
+      state.lip=null; markStrip(-1,"boca: descansando");
+      render(pose);
+    } else {
+      var s=lip.shapes[idx];
+      pose.mouth=s.mouth; pose.mouthW=s.w;
+      pose.headNod=Math.sin(elapsed/130)*2.4;
+      pose.headTilt=Math.sin(elapsed/420)*3;
+      if (idx!==lip.idx){ lip.idx=idx; markStrip(idx,"boca: "+s.label); }
+      render(pose);
+    }
+  } else if (state.playing){
+    state.t += dt*state.speed/state.move.dur;
+    if (state.t>=1){
+      if (state.loop){ state.t=state.t%1; }
+      else { state.t=1; state.playing=false; updatePlayBtn(); setStep("avaliar",true); }
+    }
+    render(poseAt(state.move,state.t));
+  } else if (state.manualPose){
+    render(state.manualPose);
+  } else {
+    render(poseAt(state.move,state.t));
+  }
+  requestAnimationFrame(frame);
+}
+function updatePlayBtn(){
+  $("playBtn").textContent = state.playing ? "❚❚ Pausar" : "▶ Repetir";
+}
+function play(fromStart){
+  if (fromStart || state.t>=1) state.t=0;
+  state.manualPose=null; state.lip=null;
+  state.playing=true; updatePlayBtn();
+}
+$("playBtn").addEventListener("click",function(){
+  if (state.playing){ state.playing=false; updatePlayBtn(); }
+  else { play(false); if (state.step!=="criar") setStep("criar",true); }
+});
+$("loopBtn").addEventListener("click",function(){
+  state.loop=!state.loop; this.setAttribute("aria-pressed",state.loop);
+});
+$("mirrorBtn").addEventListener("click",function(){
+  state.mirror=!state.mirror; this.setAttribute("aria-pressed",state.mirror);
+});
+$("scrub").addEventListener("input",function(){
+  state.playing=false; state.manualPose=null; updatePlayBtn();
+  state.t=this.value/1000; render(poseAt(state.move,state.t));
+});
+$("speed").addEventListener("input",function(){
+  state.speed=this.value/100;
+  $("speedOut").textContent=state.speed.toFixed(1).replace(".",",")+"×";
+});
+$("exaggerate").addEventListener("input",function(){
+  state.ex=this.value/100;
+  $("exOut").textContent=state.ex.toFixed(1).replace(".",",")+"×";
+});
+
+/* ---------- Seleção de movimento / análise ---------- */
+function selectMove(move, autoplay){
+  state.move=move; state.t=0; state.manualPose=null;
+  if (move.src!=="meu") setMode(move.src);
+  $("nowName").textContent=move.name;
+  $("nowMeta").textContent="Referência: "+SRC_LABEL[move.src]+" · "+move.keys.length+
+    " poses-chave · "+move.dur.toFixed(1).replace(".",",")+" s";
+  $("analysisText").innerHTML="<strong>"+move.intention+"</strong><br>"+move.rhythm;
+  $("partChips").innerHTML=move.parts.map(function(p){
+    return '<span class="chip part">'+p+'</span>'; }).join("");
+  $("patternChips").innerHTML=
+    '<span class="chip pattern">padrão guardado</span>'+
+    '<span class="chip pattern">'+move.keys.length+' poses-chave</span>'+
+    '<span class="chip pattern">reutilizável em outro corpo</span>';
+  $("ticks").innerHTML=move.keys.map(function(k){
+    return '<i style="left:'+(k.t*100)+'%"></i>'; }).join("");
+  document.querySelectorAll(".move").forEach(function(el){
+    el.classList.toggle("active", el.dataset.id===move.id);
+  });
+  updateVerdictBtns();
+  if (autoplay) play(true); else { state.playing=false; updatePlayBtn(); render(poseAt(move,0)); }
+}
+function setMode(mode){
+  state.mode=mode;
+  document.querySelectorAll("[data-mode]").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.mode===mode);
+  });
+}
+document.querySelectorAll("[data-mode]").forEach(function(b){
+  b.addEventListener("click",function(){ setMode(b.dataset.mode); });
+});
+
+/* ---------- Ciclo ---------- */
+var STEPS={
+  observar:{badge:"Olhando a referência",
+    desc:"<strong>Observar:</strong> vídeos, humanos, desenhos e referências. Aqui, o esqueleto âmbar é o exemplo — pessoa, anime ou animal."},
+  analisar:{badge:"Marcando os pontos do corpo",
+    desc:"<strong>Analisar:</strong> identificar movimentos, atuação, ritmo e intenção. Os pontos azuis são cabeça, boca, ombro, cotovelo, mão e quadril."},
+  aprender:{badge:"Padrão guardado na biblioteca",
+    desc:"<strong>Aprender:</strong> criar modelos, padrões e conhecimento reutilizável. O movimento vira poses-chave guardadas, prontas para outro corpo."},
+  criar:{badge:"Pai Tomás criando a cena",
+    desc:"<strong>Criar:</strong> produzir a animação. O boneco repete o padrão guardado — é a prova de que ela aprendeu."},
+  avaliar:{badge:"Sua vez: ele aprendeu?",
+    desc:"<strong>Avaliar:</strong> testar e corrigir. Seu olho aprova, pede ajuste ou manda refazer — e o conhecimento volta para o ciclo."}
+};
+var stepOrder=["observar","analisar","aprender","criar","avaliar"];
+function setStep(step, silent){
+  state.step=step;
+  var idx=stepOrder.indexOf(step);
+  document.querySelectorAll(".step").forEach(function(b){
+    var i=stepOrder.indexOf(b.dataset.step);
+    b.setAttribute("aria-pressed", b.dataset.step===step);
+    b.classList.toggle("done", i<idx);
+  });
+  $("stepDesc").innerHTML=STEPS[step].desc;
+  $("stageBadge").textContent=STEPS[step].badge;
+  $("verdictCard").classList.toggle("flash", step==="avaliar");
+  $("analysisCard").classList.toggle("flash", step==="analisar"||step==="aprender");
+  if (!silent && step==="criar") play(true);
+  if (!silent && step==="avaliar")
+    $("verdictCard").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+document.querySelectorAll(".step").forEach(function(b){
+  b.addEventListener("click",function(){ setStep(b.dataset.step); });
+});
+
+/* ---------- Biblioteca ---------- */
+function verdictText(id){
+  var v=state.verdicts[id];
+  if (v==="ok") return '<span class="verdict ok">✓ aprendeu</span>';
+  if (v==="mid") return '<span class="verdict mid">quase lá</span>';
+  if (v==="no") return '<span class="verdict no">refazer</span>';
+  return '<span class="verdict">sem avaliar</span>';
+}
+function renderLibrary(){
+  var lib=$("library"); lib.innerHTML="";
+  MOVEMENTS.filter(function(m){ return state.filter==="todos"||m.src===state.filter; })
+  .forEach(function(m){
+    var b=document.createElement("button");
+    b.className="move"+(state.move.id===m.id?" active":"");
+    b.dataset.id=m.id;
+    b.innerHTML='<span class="top"><span class="title">'+m.name+'</span>'+
+      '<span class="src '+m.src+'">'+SRC_LABEL[m.src]+'</span></span>'+
+      '<span class="desc">'+m.desc+'</span>'+
+      '<span class="foot"><span class="play">▶ Pai Tomás repete</span>'+verdictText(m.id)+'</span>';
+    b.addEventListener("click",function(){
+      selectMove(m,true); setStep("criar",true);
+      $("palco").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    lib.appendChild(b);
+  });
+  if (!lib.children.length)
+    lib.innerHTML='<p class="note">Nenhum movimento seu ainda. Monte um aqui embaixo e guarde.</p>';
+}
+document.querySelectorAll("[data-filter]").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.filter=b.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach(function(x){
+      x.setAttribute("aria-pressed", x===b); });
+    renderLibrary();
+  });
+});
+
+/* ---------- Avaliação ---------- */
+function updateVerdictBtns(){
+  document.querySelectorAll("[data-verdict]").forEach(function(b){
+    b.setAttribute("aria-pressed", state.verdicts[state.move.id]===b.dataset.verdict);
+  });
+  var ok=MOVEMENTS.filter(function(m){return state.verdicts[m.id]==="ok";}).length;
+  $("progressBar").style.width=(MOVEMENTS.length? ok/MOVEMENTS.length*100:0)+"%";
+  $("progressLabel").textContent=ok+" de "+MOVEMENTS.length+
+    " movimentos aprovados pelo seu olho nesta sessão.";
+}
+document.querySelectorAll("[data-verdict]").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.verdicts[state.move.id]=b.dataset.verdict;
+    updateVerdictBtns(); renderLibrary();
+  });
+});
+
+/* ---------- Montar movimento ---------- */
+var seqPoses=[];
+function sliderPose(){
+  var p={}; for (var k in BASE) p[k]=BASE[k];
+  p.headTilt=+$("pHead").value;
+  p.armL=+$("pArmL").value; p.armR=+$("pArmR").value;
+  p.elbowL=18; p.elbowR=18;
+  p.mouth=$("pMouth").value/100;
+  p.lean=+$("pLean").value;
+  p.bounce=-$("pJump").value;
+  p.earL=-p.headTilt*0.6; p.earR=p.headTilt*0.6;
+  return p;
+}
+[["pHead","°"],["pArmL","°"],["pArmR","°"],["pMouth","%"],["pLean","°"],["pJump",""]]
+.forEach(function(pair){
+  $(pair[0]).addEventListener("input",function(){
+    document.querySelector('[data-out="'+pair[0]+'"]').textContent=this.value+pair[1];
+    state.playing=false; updatePlayBtn();
+    state.manualPose=sliderPose();
+  });
+});
+function renderSeq(){
+  var box=$("seq");
+  if (!seqPoses.length){
+    box.innerHTML='<span class="empty">Nenhuma pose capturada ainda. Pose o Tomás e capture a primeira.</span>';
+    return;
+  }
+  box.innerHTML="";
+  seqPoses.forEach(function(_,i){
+    var chip=document.createElement("span"); chip.className="pose-chip";
+    chip.innerHTML="Pose "+(i+1);
+    var x=document.createElement("button");
+    x.textContent="×"; x.setAttribute("aria-label","Apagar pose "+(i+1));
+    x.addEventListener("click",function(){ seqPoses.splice(i,1); renderSeq(); });
+    chip.appendChild(x); box.appendChild(chip);
+  });
+}
+function seqToMove(name){
+  var n=seqPoses.length;
+  var keys=seqPoses.map(function(p,i){
+    var pose={}; for (var k in BASE) pose[k]=p[k];
+    return {t: n===1?0:i/(n-1), pose:pose};
+  });
+  if (n===1) keys.push({t:1,pose:keys[0].pose});
+  return {id:"meu-"+Date.now(), name:name, src:"meu",
+    dur:Math.max(1.2,n*0.65),
+    desc:"Movimento montado por você, pose a pose.",
+    intention:"Intenção: a que você posou. Ela guardou exatamente as suas poses.",
+    rhythm:"Ritmo: "+n+" poses em sequência, com passagem suave entre elas.",
+    parts:["cabeça","braços","boca","corpo"], keys:keys};
+}
+$("captureBtn").addEventListener("click",function(){
+  seqPoses.push(sliderPose()); renderSeq();
+  $("seqMsg").textContent="Pose "+seqPoses.length+" capturada. Mude os controles e capture a próxima.";
+});
+$("clearSeqBtn").addEventListener("click",function(){
+  seqPoses=[]; renderSeq(); $("seqMsg").textContent="";
+});
+$("playSeqBtn").addEventListener("click",function(){
+  if (seqPoses.length<2){
+    $("seqMsg").textContent="Capture pelo menos 2 poses para ele repetir o movimento.";
+    return;
+  }
+  $("seqMsg").textContent="";
+  selectMove(seqToMove("Minha sequência"),true); setStep("criar",true);
+  $("palco").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("saveSeqBtn").addEventListener("click",function(){
+  if (seqPoses.length<2){
+    $("seqMsg").textContent="Capture pelo menos 2 poses antes de guardar.";
+    return;
+  }
+  var name=$("seqName").value.trim()||"Movimento meu "+(MOVEMENTS.filter(function(m){return m.src==="meu";}).length+1);
+  var move=seqToMove(name);
+  MOVEMENTS.push(move);
+  state.filter="todos";
+  document.querySelectorAll("[data-filter]").forEach(function(x){
+    x.setAttribute("aria-pressed", x.dataset.filter==="todos"); });
+  renderLibrary(); selectMove(move,true); setStep("aprender",true);
+  $("seqMsg").textContent="“"+name+"” guardado na biblioteca nesta sessão. Ele já está repetindo lá em cima.";
+  $("palco").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+/* ---------- Lip sync ---------- */
+function viseme(ch){
+  var c=ch.toLowerCase();
+  if ("aáàâã".indexOf(c)>=0) return {mouth:.95,w:.75,label:"A — bem aberta"};
+  if ("eéê".indexOf(c)>=0)    return {mouth:.45,w:1.25,label:"E — larga"};
+  if ("ií".indexOf(c)>=0)     return {mouth:.28,w:1.35,label:"I — larga e fina"};
+  if ("oóôõ".indexOf(c)>=0)   return {mouth:.8,w:.5,label:"O — redonda"};
+  if ("uú".indexOf(c)>=0)     return {mouth:.55,w:.35,label:"U — biquinho"};
+  if ("mbp".indexOf(c)>=0)    return {mouth:.02,w:.9,label:"fechada (M/B/P)"};
+  if (c===" ")                return {mouth:.12,w:1,label:"pausa"};
+  if (".,!?".indexOf(c)>=0)   return {mouth:.1,w:1,label:"pausa"};
+  return {mouth:.38,w:.95,label:"meio aberta"};
+}
+function buildStrip(text){
+  var strip=$("strip"); strip.innerHTML="";
+  text.split("").forEach(function(ch){
+    var s=document.createElement("span");
+    s.textContent=ch===" "?"·":ch; strip.appendChild(s);
+  });
+  var shape=document.createElement("span");
+  shape.className="shape"; shape.id="shapeLabel"; shape.textContent="boca: descansando";
+  strip.appendChild(shape);
+}
+function markStrip(idx,label){
+  var spans=$("strip").querySelectorAll("span:not(.shape)");
+  spans.forEach(function(s,i){ s.classList.toggle("on", i===idx); });
+  var sl=$("shapeLabel"); if (sl) sl.textContent=label;
+}
+document.querySelectorAll("[data-phrase]").forEach(function(b){
+  b.addEventListener("click",function(){
+    $("phrase").value=b.dataset.phrase; buildStrip(b.dataset.phrase);
+  });
+});
+$("phrase").addEventListener("input",function(){ buildStrip(this.value); });
+$("speakBtn").addEventListener("click",function(){
+  var text=$("phrase").value.trim();
+  if (!text) return;
+  buildStrip(text);
+  state.playing=false; state.manualPose=null; updatePlayBtn();
+  state.lip={start:performance.now(), per:125, idx:-1,
+    shapes:text.split("").map(viseme)};
+  if ($("voiceChk").checked && "speechSynthesis" in window){
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR"; u.rate=0.95;
+    speechSynthesis.speak(u);
+  }
+  $("palco").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+/* ---------- Início ---------- */
+renderLibrary();
+renderSeq();
+buildStrip($("phrase").value);
+selectMove(MOVEMENTS[0],false);
+setStep("observar",true);
+play(true);
+requestAnimationFrame(frame);
+</script>
+
+<script type="module">
+const $id=id=>document.getElementById(id);
+const msg=t=>{$id('pipeMsg').textContent=t;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let face=null,poseLm=null,stream=null,raf=0,lastTs=0;
+let smooth=null,baseHipY=null,recording=false,recStart=0,lastSample=0,frames=[],pending=null;
+
+/* movimentos aprovados salvos neste aparelho */
+try{
+  const saved=JSON.parse(localStorage.getItem('pipeMovimentos')||'[]');
+  saved.forEach(m=>MOVEMENTS.push(m));
+  if(saved.length) renderLibrary();
+}catch(e){}
+
+async function loadPipe(){
+  msg('Baixando MediaPipe e modelos... segura aí.');
+  const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs");
+  const files=await vision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm");
+  face=await vision.FaceLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},
+    runningMode:"VIDEO",numFaces:1});
+  poseLm=await vision.PoseLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},
+    runningMode:"VIDEO",numPoses:1});
+}
+const angDown=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;
+  return clamp(Math.atan2(Math.abs(dx),dy)*180/Math.PI,0,178);};
+const elbowAng=(s,e,w)=>{const v1={x:s.x-e.x,y:s.y-e.y},v2={x:w.x-e.x,y:w.y-e.y};
+  const d=(v1.x*v2.x+v1.y*v2.y)/((Math.hypot(v1.x,v1.y)||1)*(Math.hypot(v2.x,v2.y)||1));
+  return clamp(180-Math.acos(clamp(d,-1,1))*180/Math.PI,0,140);};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+function readPose(ts){
+  const v=$id('pipeCam'); if(v.readyState<2) return null;
+  const p={}; for(const k in BASE) p[k]=BASE[k];
+  let got=false;
+  const pr=poseLm.detectForVideo(v,ts);
+  if(pr.landmarks && pr.landmarks.length){
+    const L=pr.landmarks[0]; got=true;
+    /* espelho: seu braço direito vira o esquerdo dele */
+    p.armL=angDown(L[12],L[14]); p.armR=angDown(L[11],L[13]);
+    p.elbowL=elbowAng(L[12],L[14],L[16]); p.elbowR=elbowAng(L[11],L[13],L[15]);
+    p.legL=angDown(L[24],L[26]); p.legR=angDown(L[23],L[25]);
+    const sh={x:(L[11].x+L[12].x)/2,y:(L[11].y+L[12].y)/2};
+    const hip={x:(L[23].x+L[24].x)/2,y:(L[23].y+L[24].y)/2};
+    p.lean=clamp(Math.atan2(sh.x-hip.x,hip.y-sh.y)*180/Math.PI,-28,28);
+    if(baseHipY===null) baseHipY=hip.y;
+    p.bounce=clamp((hip.y-baseHipY)*320,-75,35);
+    p.squash=clamp(1-(hip.y-baseHipY)*0.9,0.82,1.08);
+  }
+  const fr=face.detectForVideo(v,ts);
+  if(fr.faceLandmarks && fr.faceLandmarks.length){
+    const F=fr.faceLandmarks[0]; got=true;
+    p.headTilt=clamp(-Math.atan2(F[263].y-F[33].y,F[263].x-F[33].x)*180/Math.PI,-35,35);
+    const mid=(F[234].x+F[454].x)/2, half=Math.max(.01,(F[454].x-F[234].x)/2);
+    p.headTurn=clamp((F[1].x-mid)/half*22,-24,24);
+    const eyeY=(F[33].y+F[263].y)/2, faceH=Math.max(.01,F[152].y-F[10].y);
+    p.headNod=clamp(((F[1].y-eyeY)/faceH-0.32)*55,-14,18);
+    const open=dist(F[13],F[14])/Math.max(.01,dist(F[61],F[291]));
+    p.mouth=clamp((open-0.03)*3.2,0,1);
+    p.mouthW=clamp(1.25-p.mouth*0.55,0.45,1.3);
+    p.earL=-p.headTilt*0.6; p.earR=p.headTilt*0.6;
+    p.tail=clamp(p.lean*1.2,-30,30);
+  }
+  return got?p:null;
+}
+function loop(ts){
+  raf=requestAnimationFrame(loop);
+  if(ts===lastTs) return; lastTs=ts;
+  let p; try{p=readPose(ts);}catch(e){return;}
+  if(!p){ if(!recording) msg('Não te achei. Chega pra luz e enquadra cabeça e tronco.'); return; }
+  if(!smooth) smooth=p;
+  for(const k in BASE) smooth[k]+= (p[k]-smooth[k])*0.45;
+  state.playing=false; state.lip=null; updatePlayBtn();
+  state.manualPose=Object.assign({},smooth);
+  if(recording){
+    msg('● Gravando... '+((ts-recStart)/1000).toFixed(1)+'s — faz o movimento!');
+    if(ts-lastSample>66){ lastSample=ts;
+      frames.push({t:(ts-recStart)/1000,pose:Object.assign({},smooth)}); }
+  }else if(!pending) msg('Te achei! Ele está te copiando. Quando quiser, aperta ● Gravar.');
+}
+$id('pipeOn').onclick=async()=>{
+  try{
+    if(!face) await loadPipe();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    const v=$id('pipeCam'); v.srcObject=stream; await v.play();
+    baseHipY=null; smooth=null;
+    $id('pipeRec').disabled=false; $id('pipeOn').textContent='📷 Câmera ligada';
+    msg('Câmera ligada. Fica paradinho um instante pra ele marcar sua altura normal.');
+    cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+    document.getElementById('palco')?.scrollIntoView({behavior:'smooth'});
+  }catch(e){ msg('Não abriu: '+e.message+' — precisa estar em https ou dentro do app, e permitir a câmera.'); }
+};
+function framesToMove(name){
+  const dur=Math.max(0.6,frames[frames.length-1].t);
+  return {id:'pipe-'+Date.now(),name:name,src:'meu',dur:dur,
+    desc:'Capturado de você pelo MediaPipe: cabeça, boca e corpo.',
+    intention:'Intenção: a sua, do jeito que você fez na câmera.',
+    rhythm:'Ritmo: '+dur.toFixed(1)+'s, '+frames.length+' poses capturadas.',
+    parts:['cabeça','boca','braços','corpo'],
+    keys:frames.map(f=>({t:clamp(f.t/dur,0,1),pose:f.pose}))};
+}
+$id('pipeRec').onclick=()=>{
+  if(!recording){
+    frames=[]; pending=null; recording=true; recStart=performance.now(); lastSample=0;
+    $id('pipeRec').textContent='■ Parar gravação';
+    $id('pipePlay').disabled=true; $id('pipeOk').disabled=true;
+  }else{
+    recording=false; $id('pipeRec').textContent='● Gravar de novo';
+    if(frames.length<5){ msg('Gravou quase nada. Tenta de novo, uns 2 segundos pelo menos.'); return; }
+    pending=framesToMove($id('pipeName').value.trim()||'Movimento meu (Pipe)');
+    $id('pipePlay').disabled=false; $id('pipeOk').disabled=false;
+    msg('Gravado! Aperta ▶ pra ele repetir. Ficou bom? ✔ Aprovar e guardar. Não ficou? Grava de novo por cima.');
+    $id('pipePlay').click();
+  }
+};
+$id('pipePlay').onclick=()=>{
+  if(!pending) return;
+  cancelAnimationFrame(raf); /* para de copiar pra ele repetir sozinho */
+  selectMove(pending,true); setStep('criar',true);
+  document.getElementById('palco')?.scrollIntoView({behavior:'smooth'});
+  msg('Ele repetindo o gravado. Pra voltar a te copiar, aperta 📷 Câmera ligada.');
+  $id('pipeOn').textContent='📷 Voltar a copiar você';
+};
+$id('pipeOk').onclick=()=>{
+  if(!pending) return;
+  pending.name=$id('pipeName').value.trim()||pending.name;
+  MOVEMENTS.push(pending);
+  try{
+    const saved=JSON.parse(localStorage.getItem('pipeMovimentos')||'[]');
+    saved.push(pending); localStorage.setItem('pipeMovimentos',JSON.stringify(saved));
+  }catch(e){}
+  state.filter='meu';
+  document.querySelectorAll('[data-filter]').forEach(x=>
+    x.setAttribute('aria-pressed',x.dataset.filter==='meu'));
+  renderLibrary(); selectMove(pending,true);
+  msg('✔ "'+pending.name+'" aprovado e guardado na biblioteca (aba Meus). Fica salvo neste aparelho.');
+  pending=null; $id('pipeOk').disabled=true;
+};
+</script>
+</body>
+</html>
